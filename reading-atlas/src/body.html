@@ -1,0 +1,18 @@
+<a class="skip" href="#main">Skip to the library</a>
+<svg class="sprigs" aria-hidden="true"><defs><pattern id="sp" width="120" height="120" patternUnits="userSpaceOnUse"><g fill="currentColor"><g transform="translate(18 14) scale(1.250) rotate(-14 12 12)"><use href="#m-leaf" width="24" height="24"/></g><g transform="translate(80 72) scale(1.100) rotate(18 12 12)"><use href="#m-leaf" width="24" height="24"/></g><circle cx="92" cy="26" r="2.500"/><circle cx="32" cy="90" r="2.500"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#sp)"/></svg>
+<canvas id="motes" aria-hidden="true"></canvas>
+<header class="top">
+ <a class="brand" href="#shelf">Reading Atlas</a>
+ <nav class="ribbons" aria-label="Rooms">
+  <a href="#shelf"><svg class="ic"><use href="#i-shelf"/></svg>Shelf</a><a href="#map"><svg class="ic"><use href="#i-map"/></svg>Map</a><a href="#journal"><svg class="ic"><use href="#i-journal"/></svg>Journal</a><a href="#passport"><svg class="ic"><use href="#i-pass"/></svg>Passport</a>
+ </nav>
+ <div class="tools"><button class="round" data-act="theme" id="themebtn"></button><button class="round" data-act="settings" aria-label="Settings and backup"><svg class="ic"><use href="#i-set"/></svg></button></div>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="foot" id="foot"></footer>
+<dialog id="dlg"></dialog><dialog id="stampdlg"></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<div class="tip" id="tip" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden aria-label="Choose a backup file">
+<input type="file" id="cfile" accept="image/*" hidden aria-label="Choose a cover photo">
+<datalist id="clist"></datalist>

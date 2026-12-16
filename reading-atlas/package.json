@@ -1,0 +1,24 @@
+{
+  "name": "reading-atlas",
+  "version": "1.1.0",
+  "private": true,
+  "description": "A cozy, local-first personal library with a bookshelf, world map, scrapbook journal and literary passport.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "build:check": "node scripts/build.js --check",
+    "build:data": "node scripts/build-map-data.js",
+    "format": "prettier --write src/js src/styles.css scripts tests playwright.config.js",
+    "test": "npm run build && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "d3-geo": "^3.1.1",
+    "prettier": "^3.0.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "2.0.2",
+    "world-countries": "5.1.0"
+  },
+  "prettier": { "printWidth": 100, "singleQuote": true }
+}

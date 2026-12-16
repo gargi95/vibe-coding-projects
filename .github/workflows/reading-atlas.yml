@@ -1,0 +1,29 @@
+name: Reading Atlas
+
+on:
+  push:
+    branches: [main]
+    paths: ['reading-atlas/**', '.github/workflows/reading-atlas.yml']
+  pull_request:
+    paths: ['reading-atlas/**', '.github/workflows/reading-atlas.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reading-atlas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: reading-atlas/package-lock.json
+      - run: npm ci
+      - run: npm run build:check
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
