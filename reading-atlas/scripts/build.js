@@ -37,6 +37,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Reading Atlas</title>
+<meta name="theme-color" content="#4A3B5F">
 <meta name="description" content="A cozy personal library with a bookshelf, map, journal and passport.">
 <style>
 ${fonts}

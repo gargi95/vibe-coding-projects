@@ -80,3 +80,7 @@ const TABS = {
     'Weather, food, streets, history, things to look up…',
   ],
 };
+/* a function, not a const, so the shelf can use it while the page is still starting */
+function daysSince(d) {
+  return d ? Math.floor((Date.now() - Date.parse(d)) / 864e5) : Infinity;
+}

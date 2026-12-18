@@ -60,6 +60,7 @@ function normSet(s) {
     arrange: pick(s.arrange, ['region', 'colour', 'title', 'year', 'status'], 'region'),
     route: s.route !== false,
     sample: s.sample === true,
+    lastExport: isDate(s.lastExport) ? s.lastExport : '',
   };
 }
 let canStore = true,

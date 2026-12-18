@@ -2476,3 +2476,9 @@ html[data-motion='off'] ::backdrop {
     display: none;
   }
 }
+.setrow a {
+  color: var(--link);
+}
+.setrow.two {
+  row-gap: 16px;
+}

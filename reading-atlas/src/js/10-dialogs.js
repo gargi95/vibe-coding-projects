@@ -298,6 +298,7 @@ async function submitBook() {
   if (!stored)
     toast('This browser could not store the photo. It will be gone when you close the page.');
   else if (!won) toast(old ? 'Changes saved' : `${b.title} is on your shelf`);
+  if (!old) askKeep();
 }
 function celebrate(before, b) {
   const s = stamped(atlas()).filter((r) => !before.has(r.code));
@@ -338,7 +339,10 @@ function settings() {
     `<div class="pad"><h2>Settings</h2><div class="setrow"><span class="lb">Light</span>${radio('theme', { day: 'Day', night: 'Night', clock: 'Follow the clock' }, s.theme)}<p>Following the clock turns the lights down from 7 in the evening to 6 in the morning.</p></div>
  <div class="setrow"><span class="lb">Animation</span>${radio('motion', { full: 'Full', gentle: 'Gentle', off: 'Off' }, s.motion)}<p>Gentle keeps slow candlelight and a few drifting motes. Off keeps everything still.</p></div>
  <div class="setrow two"><div><span class="lb">Text size</span>${radio('size', { normal: 'Normal', large: 'Large' }, s.size)}</div><div><span class="lb">Journal lettering</span>${radio('letter', { hand: 'Handwritten', plain: 'Plain' }, s.letter)}</div></div>
- <div class="setrow"><span class="lb">Backup</span><p>Your library lives only in this browser. A backup file holds every book, note, sticker, cover photo and setting.</p><div class="acts" style="margin-top:12px"><button class="btn main" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup</button><button class="btn plain" data-act="clear">Empty my shelf</button></div></div>
+ <div class="setrow" id="keep">${keepHtml()}</div>
+ <div class="setrow"><span class="lb">Backup</span><p>Your library lives only in this browser. A backup file holds every book, note, sticker, cover photo and setting, and Import backup brings it all back.</p><div class="acts" style="margin-top:12px"><button class="btn main" data-act="export">Export backup</button><button class="btn" data-act="import">Import backup</button></div></div>
+ <div class="setrow"><span class="lb">Export to read</span><p>Copies you can open without this app. They can't be imported back, so keep making backups too.</p><div class="acts" style="margin-top:12px"><button class="btn" data-act="csv">Download spreadsheet</button><button class="btn" data-act="readbook">Download reading book</button></div><p>The spreadsheet opens in Excel or Google Sheets. The reading book is a page with your covers and notes that you can print or save as a PDF.</p></div>
+ <div class="setrow"><button class="btn plain" data-act="clear">Empty my shelf</button></div>
  <div class="setrow"><p>Map outlines come from Natural Earth and are simplified. Very small countries appear as pins only.</p></div></div>`,
     'Settings',
   );
@@ -376,26 +380,150 @@ function exportAll() {
   const ph = {};
   for (const b of db.books) if (coverUrl(b)) ph[b.cover] = coverUrl(b);
   const d = JSON.stringify(
-      {
-        app: 'reading-atlas',
-        version: 2,
-        exported: new Date().toISOString(),
-        books: db.books,
-        settings: db.settings,
-        covers: ph,
-      },
-      null,
-      1,
-    ),
-    a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([d], { type: 'application/json' }));
-  a.download = `reading-atlas-${today()}.json`;
+    {
+      app: 'reading-atlas',
+      version: 2,
+      exported: new Date().toISOString(),
+      books: db.books,
+      settings: db.settings,
+      covers: ph,
+    },
+    null,
+    1,
+  );
+  download(d, 'application/json', `reading-atlas-${today()}.json`);
+  db.settings.lastExport = today();
+  save();
+  refreshKeep();
+  if (ui.view === 'shelf') say();
+  toast('Backup exported to your downloads');
+}
+function download(text, type, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('Backup exported to your downloads');
 }
+/* oldest finished first, then reading, then still to read */
+const ORDER = ['finished', 'reading', 'want'];
+const historyOrder = () =>
+  db.books
+    .slice()
+    .sort(
+      (a, b) =>
+        ORDER.indexOf(a.status) - ORDER.indexOf(b.status) ||
+        (a.finished || '9').localeCompare(b.finished || '9') ||
+        byTitle(a, b),
+    );
+function exportCsv() {
+  flush();
+  // A leading = + - @ would make a spreadsheet run the cell as a formula.
+  const cell = (v) => {
+    v = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  const rows = [
+    [
+      'Title',
+      'Author',
+      'Year written',
+      'Pages',
+      'Progress',
+      'Finished on',
+      'Rating out of 5',
+      'Set in',
+      'Regions',
+      'Thoughts',
+      'Lines to keep',
+      'Sense of place',
+    ],
+    ...historyOrder().map((b) => [
+      b.title,
+      b.author,
+      b.year || '',
+      b.pages || '',
+      ST[b.status],
+      b.finished,
+      b.rating || '',
+      b.countries.map(name).join('; '),
+      [...new Set(b.countries.map(region))].join('; '),
+      b.notes.thoughts,
+      b.notes.lines,
+      b.notes.place,
+    ]),
+  ];
+  download(
+    '\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n'),
+    'text/csv',
+    `reading-atlas-${today()}.csv`,
+  );
+  toast('Spreadsheet saved to your downloads');
+}
+function exportReadingBook() {
+  flush();
+  const s = stamped(atlas()),
+    who = db.settings.reader.trim(),
+    head = who ? `${who}'s reading history` : 'My reading history',
+    para = (t) =>
+      t
+        .trim()
+        .split(/\n\s*\n/)
+        .map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`)
+        .join(''),
+    entry = (b) => {
+      const c = COL[b.color],
+        u = coverUrl(b),
+        meta = [
+          b.countries.length && 'Set in ' + esc(places(b)),
+          b.finished && 'Finished ' + fdate(b.finished),
+          b.rating && `${b.rating} of 5 strawberries`,
+        ].filter(Boolean),
+        notes = Object.entries(TABS)
+          .filter(([k]) => b.notes[k].trim())
+          .map(([k, v]) => `<h4>${v[0]}</h4>${para(b.notes[k])}`)
+          .join('');
+      return `<article>${u ? `<img src="${esc(u)}" alt="Cover of ${esc(b.title)}">` : `<div class="cv" style="background:${c[0]};color:${c[1]}">${esc(b.title)}</div>`}<div><h3>${esc(b.title)}</h3><p class="by">${esc(b.author)}${b.author && b.year ? ', ' : ''}${b.year || ''}</p>${meta.length ? `<p class="meta">${meta.join('. ')}</p>` : ''}${notes}</div></article>`;
+    };
+  const fin = historyOrder().filter((b) => b.status === 'finished'),
+    yr = (b) => (b.finished ? b.finished.slice(0, 4) : ''),
+    groups = [...new Set(fin.map(yr))].map((y) => [
+      y ? `Finished in ${y}` : 'Finished, date not recorded',
+      fin.filter((b) => yr(b) === y),
+    ]);
+  groups.push(['Reading now', db.books.filter((b) => b.status === 'reading').sort(byTitle)]);
+  groups.push(['Still to read', db.books.filter((b) => b.status === 'want').sort(byTitle)]);
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(head)}</title>
+<style>
+body{margin:0;background:#FFF8F1;color:#3f3153;font:17px/1.6 Georgia,serif}main{max-width:760px;margin:auto;padding:48px 24px}
+h1{font-weight:400;font-size:2.4em;line-height:1.1;margin:0}h2{font-weight:400;font-size:1.6em;margin:48px 0 8px;border-bottom:1px solid #e9dbe6;padding-bottom:6px}
+h3{font-weight:400;font-size:1.35em;margin:0;line-height:1.2}h4{margin:14px 0 0;font-size:1em}p{margin:6px 0}.by,.meta,.sub,dt{color:#6a5a78}
+article{display:grid;grid-template-columns:110px 1fr;gap:22px;padding:22px 0;border-bottom:1px dashed #e9dbe6;break-inside:avoid}
+article img,.cv{width:110px;aspect-ratio:.68;object-fit:cover;border-radius:2px 6px 6px 2px;box-shadow:2px 4px 10px rgba(74,59,95,.25)}
+.cv{display:grid;place-items:center;text-align:center;padding:10px;box-sizing:border-box;font-size:.85em;line-height:1.2}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:20px 0}dd{margin:0}
+button{font:inherit;border:0;background:#4A3B5F;color:#FFF8F1;border-radius:20px;padding:8px 18px;margin-top:18px;cursor:pointer}
+@media print{button{display:none}main{padding:0}body{background:none}}@page{margin:18mm}
+</style></head><body><main>
+<h1>${esc(head)}</h1>
+<p class="sub">From Reading Atlas, ${fdate(today())}</p>
+<button onclick="print()">Print or save as PDF</button>
+<dl><dt>Books finished</dt><dd>${fin.length}</dd><dt>Countries stamped</dt><dd>${s.length}</dd><dt>Pages travelled</dt><dd>${fin.reduce((a, b) => a + b.pages, 0).toLocaleString()}</dd></dl>
+${s.length ? `<h2>Passport stamps</h2><ul>${s.map((r) => `<li>${esc(name(r.code))}${r.date ? ', ' + fdate(r.date) : ''}, with ${esc(r.first.title)}</li>`).join('')}</ul>` : ''}
+${groups
+  .filter((g) => g[1].length)
+  .map(([h, l]) => `<h2>${esc(h)}</h2>${l.map(entry).join('')}`)
+  .join('\n')}
+</main></body></html>`;
+  download(html, 'text/html', `reading-history-${today()}.html`);
+  toast('Reading book saved to your downloads');
+}
+
 let inc = null;
 async function importFile(f) {
   let j;

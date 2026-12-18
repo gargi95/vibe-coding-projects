@@ -182,6 +182,16 @@ const acts = {
     toast('Shelf emptied', u);
   },
   export: exportAll,
+  csv: exportCsv,
+  readbook: exportReadingBook,
+  install,
+  async keepask() {
+    toast(
+      (await askKeep())
+        ? 'This browser will keep your library'
+        : 'This browser did not agree. Keep exporting backups.',
+    );
+  },
   import() {
     const f = $('#file');
     f.value = '';

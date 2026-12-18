@@ -1,6 +1,6 @@
 {
   "name": "reading-atlas",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "A cozy, local-first personal library with a bookshelf, world map, scrapbook journal and literary passport.",
   "license": "MIT",

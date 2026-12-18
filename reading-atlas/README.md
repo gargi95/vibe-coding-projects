@@ -12,13 +12,18 @@ A cozy personal library that runs in your browser. Put your books on a wooden sh
 
 ## Use it
 
-You don't need to install anything or make an account.
+**[Open Reading Atlas](https://gargi95.github.io/vibe-coding-projects/reading-atlas/reading-atlas.html)**. It's free, with no account and nothing to install.
 
-1. Download [`reading-atlas.html`](reading-atlas.html). On GitHub, open the file and press the **Download raw file** button.
-2. Open it in a recent version of Chrome, Edge, Firefox or Safari.
-3. Press **Start with an empty shelf** to clear the example books, then add your own.
+1. Press **Start with an empty shelf** to clear the example books, then add your own.
+2. To keep it like an app, install it:
+   - **iPhone or iPad:** in Safari, tap **Share**, then **Add to Home Screen**.
+   - **Android:** in Chrome, open the menu and choose **Install app** or **Add to Home screen**.
+   - **Computer:** in Chrome or Edge, press the install icon in the address bar.
+3. Open **Settings > Export backup** now and then, and keep the file somewhere other than your device.
 
-Keep the file in one place. Browsers may treat a moved copy as a new page with an empty shelf.
+Install it before you add your real books. On iPhone, the installed app may start with its own empty shelf, separate from the one in Safari. To move books across, export a backup in one and import it in the other.
+
+**Prefer a file?** Download [`reading-atlas.html`](reading-atlas.html) with GitHub's **Download raw file** button and open it in a browser. It works offline but can't be installed, and it keeps a separate shelf from the online version.
 
 ## What it does
 
@@ -28,14 +33,24 @@ Keep the file in one place. Browsers may treat a moved copy as a new page with a
 - **Journal:** three tabs of notes per book, saved as you type, plus stickers you can drag around.
 - **Passport:** a stamp for each country you finish a book in, with milestones and wax seals.
 - **Comfort:** day and night themes, Full, Gentle or Off animations, larger text and a plain journal font.
+- **Works offline** once installed.
 
 ## Your data
 
-Everything stays in your browser. The page makes no network requests and has no analytics.
+Everything stays on your device. The app makes no network requests apart from loading itself, and it has no analytics or accounts.
 
-- Books, notes and settings are in `localStorage`. Cover photos are in IndexedDB.
+- Books, notes and settings are in the browser's `localStorage`. Cover photos are in IndexedDB.
+- The app asks the browser to protect this storage, and **Settings** shows whether it agreed. Installed apps are better protected, especially on iPhone.
 - Photos are resized to 480 × 706 pixels and saved as new JPEGs, which drops location data and other metadata.
-- Clearing your browser data deletes your library, and nothing syncs between devices. Use **Settings > Export backup** regularly. The backup includes your photos, so keep it private if your notes are.
+- **This is not a backup.** Clearing your browser data, removing the app or losing your device deletes your library, and nothing syncs between devices. The shelf reminds you when you haven't backed up for a month.
+
+| Export | What it's for |
+| --- | --- |
+| **Backup** (`.json`) | Restoring everything, including photos, with **Import backup** |
+| **Spreadsheet** (`.csv`) | Your history in Excel or Google Sheets |
+| **Reading book** (`.html`) | A page with covers, notes and stamps to read, print or save as a PDF |
+
+Only the backup can be imported again. All three contain your notes, so keep them private.
 
 ## Work on the code
 
@@ -57,6 +72,9 @@ Edit the files in `src/`, not `reading-atlas.html`, which the build overwrites. 
 ```text
 reading-atlas/
 ├── reading-atlas.html    the finished app, in one file
+├── sw.js                 offline support for the installed app
+├── manifest.webmanifest  name, colours and icons for installing
+├── icons/                app icons
 ├── src/
 │   ├── js/               app code, joined in number order into one script
 │   ├── styles.css        day and night themes, layout, motion
@@ -71,9 +89,12 @@ reading-atlas/
 
 ## Known limits
 
-- The automated tests run in Chromium only.
+- **No sync.** Each browser and device keeps its own shelf. Use backups to move it.
+- **You type each book in.** There's no catalogue or barcode search.
+- **Automated tests run in Chromium only.** Safari and Firefox have only been checked by hand, if at all.
+- **English only.**
 - Map outlines are simplified, and very small countries appear as pins only. Borders follow Natural Earth, which shows who controls an area in practice.
-- Some browsers can't open HEIC photos. Convert them to JPG first.
+- Some browsers can't open HEIC photos from iPhones. Convert them to JPG first.
 
 ## License and credits
 

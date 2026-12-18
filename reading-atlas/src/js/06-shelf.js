@@ -203,6 +203,13 @@ function ideas() {
     o = [],
     r = db.books.filter((b) => b.status === 'reading'),
     w = db.books.filter((b) => b.status === 'want');
+  if (db.books.length >= 3 && !db.settings.sample && daysSince(db.settings.lastExport) > 30)
+    o.push({
+      t: db.settings.lastExport
+        ? `Your last backup was ${fdate(db.settings.lastExport)}. One file keeps every book, note and photo safe.`
+        : 'You have not made a backup yet. One file keeps every book, note and photo safe.',
+      a: ['export', '', 'Export backup'],
+    });
   if (!db.books.length)
     return [
       {
